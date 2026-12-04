@@ -1,19 +1,17 @@
 # Poker Night — CS 2114 Project 3
 
-Poker Night is a local, multiplayer Texas Hold'em game written in Java. Players join a table, receive two private cards, and compete by checking, calling, betting, raising, going all-in, or folding. The program manages blinds, betting turns, community cards, hand evaluation, chip payouts, and session-level player statistics.
+## Deliverable 5: Final Build
 
-This repository contains our completed model-and-console implementation for Deliverable 4, including JUnit tests and a new player statistics feature.
+Poker Night is a local multiplayer Texas Hold'em game written in Java. Players join a table, receive two private cards, and compete through betting, checking, calling, raising, folding, and going all-in. The program manages betting turns, blinds, community cards, hand evaluation, chip distribution, and session-level player statistics.
 
 ## Running the Project
 
-From the repository root, compile the application classes using:
+From the repository root, compile the application:
 
 ```bash
 mkdir -p out
 javac -d out $(find src/poker -maxdepth 1 -name "*.java" ! -name "*Test.java")
 ```
-
-The JUnit test classes require JUnit 4. To run the tests, import the project into Eclipse, add JUnit 4 to the build path if necessary, and run the test classes as JUnit tests.
 
 ### Run the Model Independently
 
@@ -21,9 +19,7 @@ The JUnit test classes require JUnit 4. To run the tests, import the project int
 java -cp out poker.ModelDriver
 ```
 
-`ModelDriver` creates a `PokerModel` with a fixed random seed, adds three sample players, starts a hand, and automatically calls or checks until the hand finishes. It prints the board, players' cards, results, and final chip balances.
-
-This demonstrates that the model works independently without requiring the controller or view.
+ModelDriver simulates a complete poker hand independently of the controller and view. It displays the community cards, player cards, results, and final chip balances.
 
 ### Run the Console View
 
@@ -31,77 +27,112 @@ This demonstrates that the model works independently without requiring the contr
 java -cp out poker.ConsoleView
 ```
 
-The console view accepts commands such as:
-
-```text
-join Alex
-join Jordan
-start
-status
-hand
-call
-check
-fold
-bet 10
-raise 20
-allin
-stats
-stats Alex
-next
-help
-quit
-```
-
-The correct action depends on the current betting situation. A raise amount represents the total bet for that betting round.
-
-The `stats` command displays statistics for all players, while `stats NAME` displays statistics for one player.
-
-Players start with 100 chips by default, blinds are 1/2, and up to six players can participate.
-
 The project can also be imported into Eclipse, where `ModelDriver` and `ConsoleView` can be run as Java applications.
 
-## Current Implementation
+### Available Commands
 
-The project follows the Model-View-Controller (MVC) structure.
+| Command | Description |
+|---|---|
+| `join NAME` | Add a player |
+| `start` | Start a hand |
+| `status` | Display the current game state |
+| `hand` | View the current player's cards |
+| `check` | Check |
+| `call` | Match the current bet |
+| `bet AMOUNT` | Place a bet |
+| `raise AMOUNT` | Raise the total bet |
+| `fold` | Fold the current hand |
+| `allin` | Bet all remaining chips |
+| `stats` | Display statistics for all players |
+| `stats NAME` | Display individual player statistics |
+| `next` | Start the next hand |
+| `help` | Display available commands |
+| `quit` | Exit the program |
+
+Players start with 100 chips by default. The game supports up to six players and uses blinds of 1 and 2 chips.
+
+The correct action depends on the current betting situation. A raise amount represents the total bet for the current betting round.
+
+## Minimum Viable Product
+
+- Adding players to a poker table
+- Creating, shuffling, and dealing cards
+- Managing player chip balances
+- Managing betting rounds and player turns
+- Supporting standard poker actions
+- Dealing community cards
+- Evaluating poker hands
+- Determining winners and distributing chips
+- Starting additional hands
+- Handling invalid commands and inputs
+
+## System Architecture
+
+The project follows the Model-View-Controller (MVC) design pattern.
 
 ### Model
 
-`PokerModel` handles the main game logic, including player management, betting, blinds, dealing community cards, turn progression, hand completion, pot distribution, and player statistics.
+`PokerModel` manages the main game logic, including player management, betting, blinds, community cards, turn progression, pot distribution, and player statistics.
 
 Supporting model classes include:
 
-- `Player`: stores player information, chip balances, cards, betting state, and session statistics.
-- `Card`: represents a playing card with a rank and suit.
-- `Deck`: creates, shuffles, and deals cards.
-- `TurnQueue`: manages player turns using a queue.
-- `HandEvaluator`: evaluates poker hands and compares their rankings.
-- `BettingRound`: represents betting-round information.
+- `Player`: Stores player information, cards, chip balances, betting state, and statistics.
+- `Card`: Represents a playing card with a rank and suit.
+- `Deck`: Creates, shuffles, and deals cards.
+- `TurnQueue`: Manages the order of player turns.
+- `HandEvaluator`: Evaluates and compares poker hands.
+
+The project also contains `BettingRound`, which represents betting-round information and has dedicated unit tests. However, it is not integrated into the final `PokerModel` implementation because betting-round information is managed directly within the model.
 
 ### Controller
 
-`PokerController` receives user commands, validates their format, calls the appropriate model methods, and returns responses or error messages.
-
-It also supports the new `stats` command, allowing users to request statistics without directly accessing the model.
+`PokerController` processes user commands, validates input, calls the appropriate model methods, and returns responses or error messages.
 
 ### View
 
-`ConsoleView` provides a text-based interface with menus, card displays, player information, and gameplay commands.
+`ConsoleView` provides the user interface and displays menus, cards, player information, and game results.
 
-The view communicates with the controller and displays the results of model operations without implementing the underlying poker rules.
+`CardRenderer` formats playing cards for display in the console.
 
-`CardRenderer` supports the console interface by formatting playing cards for display.
+The view displays game information without being responsible for the underlying poker rules.
 
-### Queue Implementation
+### System Diagram
+
+```text
+              User
+                |
+                v
+           ConsoleView <--- CardRenderer
+                |
+                v
+         PokerController
+                |
+                v
+           PokerModel <--- ModelDriver
+                |
+    +-----------+-----------+---------------+
+    |           |           |               |
+  Player       Deck     TurnQueue     HandEvaluator
+    |           |
+    +-- Card ---+
+
+ConsoleView also reads game state from PokerModel.
+
+BettingRound exists as a separate tested class but
+is not integrated into PokerModel.
+```
+
+## Queue Implementation
 
 `TurnQueue` uses Java's `Queue` interface with a `LinkedList` implementation.
 
-Players are enqueued according to betting order. After a player acts, that player is removed from the queue, and the model determines which players still need to act.
+Players are added to the queue based on betting order. After a player acts, the model determines which players still need to act and manages the queue accordingly.
 
-This keeps turn management separate from the user interface.
+This keeps turn management separate from the user interface and provides a structured way to manage betting rounds.
 
-### Player Statistics Feature
+## D4 Change Feature: Player Statistics
 
-For Deliverable 4, we implemented session-level player statistics as our non-trivial change feature.
+Our non-trivial change feature was the addition of session-level player statistics.
 
 The feature tracks:
 
@@ -109,21 +140,47 @@ The feature tracks:
 - Hands won
 - Net chips gained or lost
 
-The `Player` class stores the statistics and provides methods including `recordHandPlayed()`, `recordHandWon()`, `getNetChips()`, and `getStatistics()`.
+`Player` stores the statistics and provides methods for updating and retrieving them, including `recordHandPlayed()`, `recordHandWon()`, `getNetChips()`, and `getStatistics()`.
 
-`PokerModel` updates the statistics when hands finish and provides `getPlayerStats(String playerId)` and `getAllPlayerStats()` to retrieve them.
+`PokerModel` updates the statistics when hands finish and provides the `getPlayerStats()` and `getAllPlayerStats()` methods.
 
-`PokerController` recognizes `stats` and `stats NAME`, requests the information from the model, and returns the results.
+`PokerController` processes the `stats` and `stats NAME` commands, while `ConsoleView` makes these commands accessible to users.
 
-`ConsoleView` makes the feature accessible through the console menu and command input.
+Net chips are calculated using the difference between a player's current chip balance and starting chip balance.
 
-Net chips are calculated as the player's current chip balance minus their starting chip balance. Statistics are maintained during the current game session rather than saved between program executions.
+Statistics are maintained throughout the current session but are not saved after the program closes.
+
+## Changes From the Original Specification
+
+Our overall MVC structure remained consistent, but several implementation decisions changed during development.
+
+Originally, we planned for `BettingRound` to manage the current bet, minimum raise, and completion of betting rounds. We instead managed these values directly within `PokerModel` because they were closely connected to turn management and game state.
+
+We also originally planned to use a `HandRank` enum. Instead, `HandEvaluator.HandValue` uses numerical categories to simplify hand comparisons.
+
+For the player statistics feature, we calculated net chips using the player's starting and current balances rather than maintaining a separate variable. We also added support for viewing statistics for either an individual player or the entire table.
+
+Our testing expanded beyond the initial prototype to include dedicated JUnit test classes for the major model components.
+
+These changes simplified the implementation while maintaining the overall MVC structure.
+
+## Error Handling
+
+The program includes validation for invalid inputs and actions, including:
+
+- Blank or duplicate player names
+- Invalid chip amounts
+- Starting a game without enough players
+- Invalid betting actions
+- Unknown commands
+- Requests for nonexistent players
+- Actions attempted at inappropriate points in the game
+
+The controller catches common invalid-input exceptions and returns error messages instead of allowing those exceptions to crash the program.
 
 ## Testing
 
-The project includes JUnit tests for the main model components.
-
-The test files are:
+The project includes the following JUnit 4 test files:
 
 - `BettingRoundTest.java`
 - `CardTest.java`
@@ -132,145 +189,70 @@ The test files are:
 - `PlayerTest.java`
 - `PokerModelTest.java`
 - `TurnQueueTest.java`
-- 
-The existing JUnit tests cover normal operations and invalid inputs, including player creation, chip management, card validation, deck operations, hand evaluation, turn queue behavior, betting-round state, and model initialization.
 
-All existing JUnit tests pass, and the application executes successfully through both the independent model driver and console interface. The player statistics feature was also verified through the console by completing hands and using the `stats` and `stats NAME` commands to display player statistics.
+The tests cover normal operations and invalid inputs, including card validation, deck operations, chip management, hand evaluation, player creation, betting-round information, and turn queue behavior.
 
-## Reflection
+### Running the Tests
 
-### How Did Our Design Absorb the Change?
+1. Import the project into Eclipse.
+2. Ensure JUnit 4 is included in the project's build path.
+3. Right-click the project or individual test class.
+4. Select **Run As > JUnit Test**.
 
-For Deliverable 4, our non-trivial change was adding session-level player statistics.
+### Testing Player Statistics
 
-In our Deliverable 3 Next Steps section, we predicted that the feature would primarily affect `Player`, `PokerModel`, `PokerController`, and `ConsoleView`. This prediction was accurate.
+The player statistics feature can be tested manually by completing a hand and using the `stats` and `stats NAME` commands.
 
-We updated `Player` to track hands played, hands won, and net chips. We also added methods to record completed hands and wins and to retrieve formatted statistics.
+The previous deliverable included manual verification of the statistics feature through the console. Additional dedicated unit tests for the statistics methods would improve automated test coverage.
 
-`PokerModel` was updated to record statistics during hand completion and pot distribution. It also provides methods for retrieving statistics for individual players or the entire table.
+## What Went Well
 
-`PokerController` was updated to recognize statistics commands, and `ConsoleView` was updated to make the feature accessible through the user interface.
+Separating the model, controller, and view made it easier for team members to work on different parts of the project.
 
-We originally expected to add a method such as `getPlayerStats(String playerId)` to the model. We ended up implementing that method along with `getAllPlayerStats()`, which made it easier to display information for the entire table.
+The model could be developed and tested independently without requiring a completed user interface. This was particularly useful when testing classes such as `Card`, `Deck`, and `TurnQueue`.
 
-We also predicted that classes such as `TurnQueue`, `Deck`, `Card`, and `HandEvaluator` would not need statistics-specific changes. The feature did not require changes to their core responsibilities.
+`ModelDriver` also allowed us to simulate a complete poker hand without interacting with the console interface. Changes to the console layout and card rendering could be made without modifying the underlying poker rules.
 
-One design improvement that would make future features easier to implement would be separating player statistics into their own class. This would allow us to add more detailed statistics without continuing to expand the responsibilities of `Player` and `PokerModel`. It would also make statistics easier to test independently.
+Adding player statistics demonstrated the benefits of separation of concerns. The model handled the statistics, the controller processed the commands, and the view displayed the information.
 
-Overall, the change was absorbed well because each class already had a defined responsibility. The statistics feature required changes across multiple components, but we did not need to redesign the entire program.
+Supporting classes such as `Deck`, `Card`, `TurnQueue`, and `HandEvaluator` did not require statistics-specific changes.
 
-### Did the Change Cross the Model/View Line?
+## What Could Be Improved
 
-The statistics feature required updates to the model, controller, and view, but it did not break the intended MVC separation.
+MVC occasionally introduced additional complexity because even relatively simple features required communication between multiple classes.
 
-The model remains responsible for tracking and updating player statistics. The controller handles commands and retrieves the requested information. The view displays the results.
+For example, numbered menu selections in `ConsoleView` are converted into text commands that `PokerController` then parses. Using structured actions instead of strings could simplify communication between these components.
 
-The view needed to support a new command and menu option, but it did not need to calculate statistics or determine which players won a hand.
+The controller and view also have some access to `Player` objects, which creates additional dependencies on the model's internal structure.
 
-One area where the implementation could be improved is how player information is exposed. The controller and view can access `Player` objects, which creates some coupling between the interface and the model's internal representation.
+Another area for improvement is `Player.getStatistics()`, which formats statistics into text within the model. Returning the raw statistical values and allowing the view to format them would improve separation of concerns.
 
-A future improvement would be to provide more restricted representations of game information.
+If we were starting over, we would consider creating a separate `PlayerStatistics` class. This would reduce the responsibilities of `Player` and make it easier to expand and test the statistics feature independently.
 
-However, the statistics feature itself fit into the existing structure without requiring unrelated classes to take on new responsibilities.
+We would also prioritize additional testing for complete hands, repeated hands, ties, side pots, and other complicated gameplay situations.
 
-### What Changed From Our Deliverable 3 Plan?
+## Stretch Goals and Limitations
 
-Most of our original predictions were accurate, but some implementation details changed.
+Session-level player statistics were completed as the required D4 change feature.
 
-We originally planned to add fields for hands played and hands won, along with methods for updating them. We implemented these methods and also used the player's starting and current chip balances to calculate net chips.
+The model also includes logic for all-in betting, side pots, ties, and pot distribution. Additional testing would improve confidence in these more complicated gameplay situations.
 
-This avoided the need to separately update a net-chip statistic after every betting action.
+The console interface includes formatted card displays and menus to improve the user experience.
 
-We also added support for retrieving statistics for all players, rather than requiring users to request each player's information individually.
+Online multiplayer, computer-controlled opponents, persistent statistics, and a graphical poker table were not implemented.
 
-The controller recognizes both `stats` and `stats NAME`, which gives users two ways to access the feature.
+## Final Demonstration
 
-Our testing also expanded from the Deliverable 3 prototype. We added dedicated JUnit test classes for the major model components and tested normal behavior and invalid inputs.
+The final demonstration will show:
 
-The overall MVC structure remained consistent with our earlier implementation.
-
-### What Doesn't Work Yet?
-
-The main gameplay features and the new statistics feature are functional, and the existing tests pass.
-
-However, there are still opportunities to improve the program.
-
-The current interface is console-based and does not provide a graphical poker table. The game also does not support online multiplayer or computer-controlled opponents.
-
-Player statistics are maintained during the current session but are not saved between program executions.
-
-Although the model includes logic for all-in betting, side pots, ties, and pot distribution, additional tests for more complicated gameplay situations would improve our confidence in those features.
-
-We could also improve how the controller and view access player information to create stronger separation between the model and interface.
-
-These limitations do not prevent the current MVP from running successfully.
-
-## Next Steps
-
-### What Is Left for the Final Build?
-
-Our main gameplay implementation and player statistics feature are complete.
-
-For the final build, we would prioritize the following improvements:
-
-1. Add more tests for complete hands, repeated hands, ties, and side-pot situations.
-2. Expand integration testing to cover the controller and statistics commands.
-3. Improve the console interface and player handoff process.
-4. Refine error messages and continue checking unusual input combinations.
-5. Review the MVC structure and reduce unnecessary dependencies between the model and view.
-6. Complete the final demonstration and documentation.
-
-These improvements would make the program more reliable and easier to use without changing its main functionality.
-
-### Stretch Goals
-
-Our main additional feature, session-level player statistics, has been implemented.
-
-We will continue prioritizing improvements to advanced betting behavior and side-pot handling.
-
-We are not committing to online multiplayer, computer-controlled opponents, or a full graphical interface for the final build. These features would require significantly more development and testing.
-
-Persistent statistics could also be added in the future, but the current implementation focuses on tracking information within a single session.
-
-### Three-Minute Demo Plan
-
-Our final demonstration will show the main gameplay flow and the new statistics feature.
-
-**Minute 1: Starting the Game**
-
-We will launch `ConsoleView`, add multiple players, and start a hand. We will briefly show the table, player chip balances, and available commands.
-
-**Minute 2: Gameplay**
-
-We will demonstrate betting actions such as checking, calling, raising, and folding. We will show how the program manages turns, advances through betting rounds, and determines the result of a hand.
-
-**Minute 3: Player Statistics**
-
-After completing a hand, we will use `stats` to display statistics for all players.
-
-We will also use `stats NAME` to show an individual player's hands played, hands won, and net chips.
-
-This will demonstrate that the new feature works through the view and controller while the model manages the underlying information.
-
-### Division of Work
-
-The remaining tasks for the final build are assigned as follows:
-
-| Remaining Task | Owner | Responsibility |
-|---|---|---|
-| Expand tests for complete hands, ties, and side pots | Mayank | Add additional model tests and verify game-state transitions |
-| Review turn order and payout edge cases | Ryan | Check turn queue behavior, hand evaluation, and pot distribution |
-| Improve console interface and player handoff | Aaron | Refine the user interface and test gameplay scenarios |
-| Expand statistics command integration testing | Elias | Verify `stats` and `stats NAME` through the controller and view |
-| Refine error handling and invalid-input behavior | Mayank | Test unusual inputs and improve error handling where necessary |
-| Review MVC separation and dependencies | Ryan | Identify unnecessary coupling between the model, controller, and view |
-| Finalize README and demonstration preparation | Elias | Complete documentation and coordinate the three-minute demo |
-
-All team members will participate in final integration testing and review the completed project before submission.
+1. Launching the console application and adding players.
+2. Starting a poker hand.
+3. Performing betting actions and demonstrating turn management.
+4. Entering invalid input and showing how the program handles it.
+5. Completing a hand and displaying individual and table-wide statistics.
+6. Demonstrating the JUnit test suite.
 
 ## Work Attribution
-
-The following table identifies the contributors to the project's Java classes and test files.
 
 | Class or Test File | Team Member(s) | Contribution |
 |---|---|---|
@@ -295,6 +277,14 @@ The following table identifies the contributors to the project's Java classes an
 
 The team also collaborated on integration, debugging, testing, and the implementation of the player statistics feature.
 
-### GenAI Usage
+## GenAI Usage
 
-GenAI (ChatGPT) was used to assist with organizing, revising, and updating the README documentation.
+Since Deliverable 4, GenAI (ChatGPT) has been used to review the final deliverable requirements, identify potential gaps in testing coverage, and assist with organizing and revising the final README.
+
+GenAI was also used to assist with drafting an individual reflection and creating the final presentation.
+
+AI-generated suggestions were compared against the existing repository and implementation to identify inaccuracies and areas requiring further verification.
+
+## Individual Reflections
+
+Individual project reflections are located in the [writeups](writeups/) directory.
