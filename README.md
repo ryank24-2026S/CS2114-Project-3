@@ -281,10 +281,6 @@ The team also collaborated on integration, debugging, testing, and the implement
 
 Since Deliverable 4, GenAI (ChatGPT) has been used to review the final deliverable requirements, identify potential gaps in testing coverage, and assist with organizing and revising the final README.
 
-GenAI was also used to assist with drafting an individual reflection and creating the final presentation.
-
-AI-generated suggestions were compared against the existing repository and implementation to identify inaccuracies and areas requiring further verification.
-
 ## Individual Reflections
 
 Individual project reflections are located in the [writeups](writeups/) directory.
